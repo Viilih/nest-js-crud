@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestUserDto } from './dto/request-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
+import { ResponseUserDto } from './dto/response-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from './entities/user.entity';
 import { Repository } from 'typeorm';
@@ -12,24 +12,32 @@ export class UsersService {
     private userRepository: Repository<UserEntity>,
   ) {}
 
-  async create(requestUserDto: RequestUserDto) {
+  async create(requestUserDto: RequestUserDto): Promise<ResponseUserDto> {
     const newUser = this.userRepository.create(requestUserDto);
-    return await this.userRepository.save(newUser);
+    const savedUser = await this.userRepository.save(newUser);
+    return new ResponseUserDto(savedUser);
   }
 
-  async findAll() {
-    return await this.userRepository.find();
+  async findAll(): Promise<ResponseUserDto[]> {
+    const users = await this.userRepository.find();
+    return users.map((user) => new ResponseUserDto(user));
   }
 
-  async findOne(id: number) {
-    return await this.userRepository.findOne({ where: { id } });
+  async findOne(id: number): Promise<ResponseUserDto | null> {
+    const user = await this.userRepository.findOne({ where: { id } });
+    return user ? new ResponseUserDto(user) : null;
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  async update(
+    id: number,
+    updateUserDto: Partial<RequestUserDto>,
+  ): Promise<ResponseUserDto | null> {
+    await this.userRepository.update(id, updateUserDto);
+    const updatedUser = await this.userRepository.findOne({ where: { id } });
+    return updatedUser ? new ResponseUserDto(updatedUser) : null;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} user`;
+  async remove(id: number): Promise<void> {
+    await this.userRepository.delete(id);
   }
 }
